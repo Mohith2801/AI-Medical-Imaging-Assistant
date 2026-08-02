@@ -1,0 +1,247 @@
+import os
+from datetime import datetime
+
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    Image
+)
+
+from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.lib.enums import TA_CENTER
+
+
+def generate_report(
+    prediction,
+    confidence,
+    original_image,
+    gradcam_image,
+    explanation
+):
+
+    os.makedirs("reports", exist_ok=True)
+
+    pdf_path = "reports/medical_report.pdf"
+
+    doc = SimpleDocTemplate(pdf_path)
+
+    styles = getSampleStyleSheet()
+
+    title_style = styles["Title"]
+    title_style.alignment = TA_CENTER
+
+    heading = styles["Heading2"]
+    body = styles["BodyText"]
+
+    story = []
+
+    # --------------------------------------------------
+    # Title
+    # --------------------------------------------------
+
+    story.append(
+        Paragraph(
+            "🩺 AI Medical Imaging Report",
+            title_style
+        )
+    )
+
+    story.append(Spacer(1, 12))
+
+    story.append(
+        Paragraph(
+            f"<b>Generated On:</b> {datetime.now().strftime('%d-%b-%Y %I:%M %p')}",
+            body
+        )
+    )
+
+    story.append(Spacer(1, 20))
+
+    # --------------------------------------------------
+    # Metadata
+    # --------------------------------------------------
+
+    story.append(
+        Paragraph(
+            "AI Clinical Metadata",
+            heading
+        )
+    )
+
+    story.append(
+        Paragraph(
+            f"<b>Prediction:</b> {prediction}",
+            body
+        )
+    )
+
+    story.append(
+        Paragraph(
+            f"<b>Confidence:</b> {confidence:.2f}%",
+            body
+        )
+    )
+
+    if confidence >= 95:
+        confidence_level = "Very High"
+        risk = "Low"
+
+    elif confidence >= 85:
+        confidence_level = "High"
+        risk = "Moderate"
+
+    elif confidence >= 70:
+        confidence_level = "Moderate"
+        risk = "Elevated"
+
+    else:
+        confidence_level = "Low"
+        risk = "High"
+
+    story.append(
+        Paragraph(
+            f"<b>Confidence Level:</b> {confidence_level}",
+            body
+        )
+    )
+
+    story.append(
+        Paragraph(
+            f"<b>Risk Level:</b> {risk}",
+            body
+        )
+    )
+
+    story.append(
+        Paragraph(
+            "<b>Model:</b> EfficientNet-B0",
+            body
+        )
+    )
+
+    story.append(
+        Paragraph(
+            "<b>Image Type:</b> Chest X-Ray",
+            body
+        )
+    )
+
+    story.append(Spacer(1, 20))
+
+    # --------------------------------------------------
+    # Original Image
+    # --------------------------------------------------
+
+    story.append(
+        Paragraph(
+            "Original Chest X-Ray",
+            heading
+        )
+    )
+
+    story.append(
+        Image(
+            original_image,
+            width=300,
+            height=300
+        )
+    )
+
+    story.append(Spacer(1, 20))
+
+    # --------------------------------------------------
+    # Grad-CAM
+    # --------------------------------------------------
+
+    story.append(
+        Paragraph(
+            "Grad-CAM Heatmap",
+            heading
+        )
+    )
+
+    story.append(
+        Image(
+            gradcam_image,
+            width=300,
+            height=300
+        )
+    )
+
+    story.append(Spacer(1, 20))
+
+    # --------------------------------------------------
+    # AI Report
+    # --------------------------------------------------
+
+    story.append(
+        Paragraph(
+            "AI Clinical Report",
+            heading
+        )
+    )
+
+    # Convert Markdown line breaks into ReportLab paragraphs
+    for line in explanation.split("\n"):
+
+        line = line.strip()
+
+        if not line:
+            continue
+
+        line = (
+            line.replace("## ", "<b>")
+                .replace("# ", "<b>")
+        )
+
+        if "<b>" in line and not line.endswith("</b>"):
+            line += "</b>"
+
+        story.append(
+            Paragraph(
+                line,
+                body
+            )
+        )
+
+    story.append(Spacer(1, 20))
+
+    # --------------------------------------------------
+    # Disclaimer
+    # --------------------------------------------------
+
+    story.append(
+        Paragraph(
+            "Medical Disclaimer",
+            heading
+        )
+    )
+
+    story.append(
+        Paragraph(
+            "This report was generated using an AI system based on "
+            "EfficientNet-B0 and a Large Language Model. It is intended "
+            "for educational and research purposes only and should not "
+            "replace professional medical diagnosis or treatment. "
+            "Always consult a qualified healthcare professional.",
+            body
+        )
+    )
+
+    story.append(Spacer(1, 20))
+
+    # --------------------------------------------------
+    # Footer
+    # --------------------------------------------------
+
+    story.append(
+        Paragraph(
+            "<i>Generated by AI Medical Imaging Assistant</i>",
+            body
+        )
+    )
+
+    doc.build(story)
+
+    return pdf_path
